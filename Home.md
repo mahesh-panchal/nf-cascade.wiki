@@ -1,6 +1,10 @@
 Welcome to the nf-cascade wiki!
 
-See [the guided example for how to get started](Guided-Example-‐-Nf‐core-style-workflow)
+Difficulty: Intermediate
+: [Guided example for nf-core style pipelines](Guided-Example-‐-Nf‐core-style-workflow)
+
+Difficulty: Advanced
+: [Guided Example for general pipelines](Guided-Example-%E2%80%90-General-pipeline)
 
 ## General principle
 
