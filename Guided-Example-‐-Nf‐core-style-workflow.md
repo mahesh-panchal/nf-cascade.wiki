@@ -1,5 +1,7 @@
 # A Guided Example
 
+Please read first, and then try to apply the principles with `nf-core/fetchngs` and `nf-core/rnaseq`.
+
 ## Copy the module
 
 Start out by creating a module file with the contents of the `NEXTFLOW_RUN` process
