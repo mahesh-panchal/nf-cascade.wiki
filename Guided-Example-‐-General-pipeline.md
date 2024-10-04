@@ -80,7 +80,7 @@ Here we've selected the nf-core workflow [nf-core/demo](https://nf-co.re/demo) t
 4. The first channel input is `nf-core/demo`, the name of the pipeline we would like to run. This is implicitly converted to `Channel.value('nf-core/demo')`.
 5. The second channel input is a string supplied by `params.nf-core_demo_opts` which supplies extra workflow options such as `-resume`, `-ansi-log false`, `-profile docker,test`, etc. You can include multiple nextflow options here, e.g. `"-resume -profile docker,test"`.
 6. The third channel input is a map of files that Nextflow should use. The file paths are initially `String` Objects which need to be converted to `Path` Objects. The module then converts these key value pairs to `-key value` in the command, i.e. file args for `nextflow run`. So, for example, the map `[ 'params-file' : 'inputs/params.yml' ]` gets converted to `-params-file inputs/params.yml`.
-7. The fourth channel input is also a map of files that the pipeline should use (i.e., are supplied using `--param`). So, for example, `[ input: 'samplesheet.csv' ] becomes `--input samplesheet.csv` in the module.
+7. The fourth channel input is also a map of files that the pipeline should use (i.e., are supplied using `--param`). So, for example, `[ input: 'samplesheet.csv' ]` becomes `--input samplesheet.csv` in the module.
 
 ## Running the first module
 
