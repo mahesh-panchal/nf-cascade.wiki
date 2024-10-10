@@ -79,6 +79,9 @@ Here we've selected the nf-core workflow [nf-core/demo](https://nf-co.re/demo) t
 7. The fourth channel input performs a similar function to supply the samplesheet (`--input`). Since this the first process in the chain the `<if false>` part returns an empty list. For subsequent pipelines in the chain, this would take a samplesheet generated as output from a previous pipeline filtered out from the files in `results/`.
 8. The last channel is for additional configuration for example if you would like to refine the resources a process in the workflow uses. 
 
+
+Lastly, create a `nextflow.config` and add `process.errorStrategy = 'finish'`. Without this, if a pipeline errors, any concurrently running workflows will be killed immediately leaving a nextflow lock file in place preventing the workflow from resuming.
+
 ## Running the first module
 
 You can test the first module by doing:
