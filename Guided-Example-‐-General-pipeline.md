@@ -82,6 +82,9 @@ Here we've selected the nf-core workflow [nf-core/demo](https://nf-co.re/demo) t
 6. The third channel input is a map of files that Nextflow should use. The file paths are initially `String` Objects which need to be converted to `Path` Objects. The module then converts these key value pairs to `-key value` in the command, i.e. file args for `nextflow run`. So, for example, the map `[ 'params-file' : 'inputs/params.yml' ]` gets converted to `-params-file inputs/params.yml`.
 7. The fourth channel input is also a map of files that the pipeline should use (i.e., are supplied using `--param`). So, for example, `[ input: 'samplesheet.csv' ]` becomes `--input samplesheet.csv` in the module.
 
+
+Lastly, create a `nextflow.config` and add `process.errorStrategy = 'finish'`. Without this, if a pipeline errors, any concurrently running workflows will be killed immediately leaving a nextflow lock file in place preventing the workflow from resuming.
+
 ## Running the first module
 
 You can test the first module by doing:
