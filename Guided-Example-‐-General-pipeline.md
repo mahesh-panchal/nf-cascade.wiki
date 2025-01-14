@@ -34,10 +34,12 @@ process NEXTFLOW_RUN {
             pipeline_files ? pipeline_files.collect{ key, value -> "--$key $value" }.join(' ') : '',
             "--outdir $task.workDir/results",
     ]
+    file("$task.workDir/nf-cmd.sh").text = nxf_cmd.join(" ")
     def builder = new ProcessBuilder(nxf_cmd.join(" ").tokenize(" "))
     builder.directory(cache_dir.toFile())
     process = builder.start()
     assert process.waitFor() == 0: process.text
+    file("${cache_dir.toString()}/.nextflow.log").copyTo("$task.workDir/.nextflow.log")
 
     output:
     path "results"  , emit: output
