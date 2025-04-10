@@ -9,22 +9,24 @@ Start out by creating a module file with the contents of the `NEXTFLOW_RUN` proc
 `modules/local/nextflow/run/main.nf`:
 ```nextflow
 process NEXTFLOW_RUN {
-    tag "$pipeline_name"
-
     input:
     val pipeline_name     // String
     val nextflow_opts     // String
     val params_file       // pipeline params-file
     val samplesheet       // pipeline samplesheet
     val additional_config // custom configs
+    val cache_dir         // cache directory
+
+    // directives:
+    tag "$pipeline_name"
 
     when:
     task.ext.when == null || task.ext.when
 
     exec:
     // def args = task.ext.args ?: ''
-    def cache_dir = java.nio.file.Paths.get(workflow.workDir.resolve(pipeline_name).toUri())
-    java.nio.file.Files.createDirectories(cache_dir)
+    def cache_path = file(cache_dir)
+    assert cache_path.mkdirs()
     // construct nextflow command
     def nxf_cmd = [
         'nextflow run',
@@ -39,11 +41,11 @@ process NEXTFLOW_RUN {
     file("$task.workDir/nf-cmd.sh").text = nxf_cmd.join(" ")
     // Run nextflow command locally
     def builder = new ProcessBuilder(nxf_cmd.join(" ").tokenize(" "))
-    builder.directory(cache_dir.toFile())
+    builder.directory(cache_path.toFile())
     process = builder.start()
     assert process.waitFor() == 0: process.text
     // Copy nextflow log to work directory
-    file("${cache_dir.toString()}/.nextflow.log").copyTo("$task.workDir/.nextflow.log")
+    cache_path.resolve(".nextflow.log").copyTo("$task.workDir/.nextflow.log")
 
     output:
     path "results"  , emit: output
@@ -70,6 +72,7 @@ workflow {
         params.nfcore_demo_params_file ? Channel.fromPath(params.nfcore_demo_params_file, checkIfExists: true) : Channel.value([]),
         params.nfcore_demo_samplesheet ? Channel.fromPath(params.nfcore_demo_samplesheet, checkIfExists: true) : Channel.value([]),
         params.nfcore_demo_add_config ? Channel.fromPath(params.nfcore_demo_add_config, checkIfExists: true) : Channel.value([]),
+        workflow.workDir.resolve('nf-core/demo').toUriString(),
     )
 }
 ```
@@ -83,7 +86,8 @@ Here we've selected the nf-core workflow [nf-core/demo](https://nf-co.re/demo) t
 5. The second channel input is a string supplied by `params.nf-core_demo_opts` which supplies extra workflow options such as `-resume`, `-ansi-log false`, `-profile docker,test`, etc. You can include multiple nextflow options here, e.g. `"-resume -profile docker,test"`.
 6. The third channel input uses a ternary operator (`<condition> ? <if true> : <if false >`) to return a channel (either a parameter file or empty list). A params file is something that can be generated with `nf-core launch` or written by one self as a YAML file. It supplies the pipeline with the pipeline parameters i.e. the ones that start with a `--` on the command-line. 
 7. The fourth channel input performs a similar function to supply the samplesheet (`--input`). Since this the first process in the chain the `<if false>` part returns an empty list. For subsequent pipelines in the chain, this would take a samplesheet generated as output from a previous pipeline filtered out from the files in `results/`.
-8. The last channel is for additional configuration for example if you would like to refine the resources a process in the workflow uses. 
+8. The fifth channel is for additional configuration for example if you would like to refine the resources a process in the workflow uses.
+9. The last channel is the `String` path (with URI) where the pipeline should cache runs to allow the possibility to resume.
 
 
 Lastly, create a `nextflow.config` and add `process.errorStrategy = 'finish'`. Without this, if a pipeline errors, any concurrently running workflows will be killed immediately leaving a nextflow lock file in place preventing the workflow from resuming.
@@ -123,6 +127,7 @@ workflow {
         params.nfcore_demo_params_file ? Channel.fromPath(params.nfcore_demo_params_file, checkIfExists: true) : Channel.value([]),
         params.nfcore_demo_samplesheet ? Channel.fromPath(params.nfcore_demo_samplesheet, checkIfExists: true) : Channel.value([]),
         params.nfcore_demo_add_config ? Channel.fromPath(params.nfcore_demo_add_config, checkIfExists: true) : Channel.value([]),
+        workflow.workDir.resolve('nf-core/demo').toUriString(),
     )
     NFCORE_NEXT ( // Copy-pasted with appropriate amendments
         'nf-core/next',            // Select nf-core pipeline
@@ -130,6 +135,7 @@ workflow {
         params.nfcore_next_params_file ? Channel.fromPath(params.nfcore_next_params_file, checkIfExists: true) : Channel.value([]),
         params.nfcore_next_samplesheet ? Channel.fromPath(params.nfcore_next_samplesheet, checkIfExists: true) : Channel.value([]),
         params.nfcore_next_add_config ? Channel.fromPath(params.nfcore_next_add_config, checkIfExists: true) : Channel.value([]),
+        workflow.workDir.resolve('nf-core/next').toUriString(),
     )
 }
 ```
