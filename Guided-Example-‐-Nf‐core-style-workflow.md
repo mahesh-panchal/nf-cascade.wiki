@@ -24,10 +24,10 @@ process NEXTFLOW_RUN {
     task.ext.when == null || task.ext.when
 
     exec:
-    // def args = task.ext.args ?: ''
+    // Set cache directory so workflow can `-resume`
     def cache_path = file(cache_dir)
     assert cache_path.mkdirs()
-    // construct nextflow command
+    // Construct nextflow command
     def nxf_cmd = [
         'nextflow run',
             pipeline_name,
@@ -35,21 +35,21 @@ process NEXTFLOW_RUN {
             params_file ? "-params-file $params_file" : '',
             additional_config ? "-c $additional_config" : '',
             samplesheet ? "--input $samplesheet" : '',
-            "--outdir $task.workDir/results",
-    ]
+            "--outdir ${task.workDir}/results",
+    ].join(" ")
     // Copy command to shell script in work dir for reference/debugging.
-    file("$task.workDir/nf-cmd.sh").text = nxf_cmd.join(" ")
-    // Run nextflow command locally
-    def builder = new ProcessBuilder(nxf_cmd.join(" ").tokenize(" "))
-    builder.directory(cache_path.toFile())
-    process = builder.start()
-    assert process.waitFor() == 0: process.text
+    file("$task.workDir/nf-cmd.sh").text = nxf_cmd
+    // Run nextflow command locally in cache directory
+    def process = nxf_cmd.execute(null, cache_path.toFile())
+    process.waitFor()
+    stdout = process.text
+    assert process.exitValue() == 0: stdout
     // Copy nextflow log to work directory
-    cache_path.resolve(".nextflow.log").copyTo("$task.workDir/.nextflow.log")
+    cache_path.resolve(".nextflow.log").copyTo("${task.workDir}/nextflow.log")
 
     output:
-    path "results"  , emit: output
-    val process.text, emit: log
+    path "results" , emit: output
+    val stdout, emit: log
 }
 ```
 
@@ -57,7 +57,7 @@ This module builds the command line instruction (for nf-core style workflows):
 ```bash
 nextflow run $pipeline_name $nextflow_opts [-params-file $params_file] [-c $additional_config] [--input $samplesheet] --outdir $task.workDir/results
 ```
-and then runs it. All the workflow outputs are put in the folder `results` in the Nextflow working directory.
+and then runs it. All the workflow outputs are put in the folder `results` in the Nextflow working directory. A copy of the command-line instruction is also written there before executing the workflow to help with debugging. Once the results have been written, the nextflow log is also copied to the process work directory.
 
 ## Include the module in your workflow
 
@@ -87,7 +87,7 @@ Here we've selected the nf-core workflow [nf-core/demo](https://nf-co.re/demo) t
 6. The third channel input uses a ternary operator (`<condition> ? <if true> : <if false >`) to return a channel (either a parameter file or empty list). A params file is something that can be generated with `nf-core launch` or written by one self as a YAML file. It supplies the pipeline with the pipeline parameters i.e. the ones that start with a `--` on the command-line. 
 7. The fourth channel input performs a similar function to supply the samplesheet (`--input`). Since this the first process in the chain the `<if false>` part returns an empty list. For subsequent pipelines in the chain, this would take a samplesheet generated as output from a previous pipeline filtered out from the files in `results/`.
 8. The fifth channel is for additional configuration for example if you would like to refine the resources a process in the workflow uses.
-9. The last channel is the `String` path (with URI) where the pipeline should cache runs to allow the possibility to resume.
+9. The last channel is the `String` path (with URI) where the pipeline should cache runs to allow the possibility to resume. Using the value `workflow.workDir.resolve('<pipeline_name>').toUriString()` should help create a unique directory for it. This assumes you're running a single instance of the workflow. If you need to run a different instance of the workflow per input, then you'll need to change the path to reflect that, say using the `multiMap` channel operator.
 
 
 Lastly, create a `nextflow.config` and add `process.errorStrategy = 'finish'`. Without this, if a pipeline errors, any concurrently running workflows will be killed immediately leaving a nextflow lock file in place preventing the workflow from resuming.
