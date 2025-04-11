@@ -169,6 +169,7 @@ workflow {
         params.nfcore_demo_params_file ? Channel.fromPath(params.nfcore_demo_params_file, checkIfExists: true) : Channel.value([]),
         params.nfcore_demo_samplesheet ? Channel.fromPath(params.nfcore_demo_samplesheet, checkIfExists: true) : Channel.value([]),
         params.nfcore_demo_add_config ? Channel.fromPath(params.nfcore_demo_add_config, checkIfExists: true) : Channel.value([]),
+        workflow.workDir.resolve('nf-core/demo').toUriString(),
     )
     NFCORE_DEMO.out.output // The results folder
         .map { dir -> file( dir.resolve('path/to/samplesheet'), checkIfExists: true ) } // The relative path to the sample sheet from `results/`
@@ -179,6 +180,7 @@ workflow {
         params.nfcore_next_params_file ? Channel.fromPath(params.nfcore_next_params_file, checkIfExists: true) : Channel.value([]),
         params.nfcore_next_samplesheet ? Channel.fromPath(params.nfcore_next_samplesheet, checkIfExists: true) : nfcore_next_samplesheet, // ADD SAMPLESHEET CHANNEL HERE!
         params.nfcore_next_add_config ? Channel.fromPath(params.nfcore_next_add_config, checkIfExists: true) : Channel.value([]),
+        workflow.workDir.resolve('nf-core/next').toUriString(),
     )
 }
 ```
