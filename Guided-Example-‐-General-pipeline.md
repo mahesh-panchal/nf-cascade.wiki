@@ -12,20 +12,24 @@ Start out by creating a module file with the contents of the `NEXTFLOW_RUN` proc
 `modules/local/nextflow/run/main.nf`:
 ```nextflow
 process NEXTFLOW_RUN {
-    tag "$pipeline_name"
-
     input:
     val pipeline_name     // String
     val nextflow_opts     // String
     val nextflow_files    // Map [ params-file: params.yml , c: configs/multiqc.config ]
     val pipeline_files    // Map [ input: samplesheet.csv ]
+    val cache_dir         // cache directory
+
+    // directives:
+    tag "$pipeline_name"
 
     when:
     task.ext.when == null || task.ext.when
 
     exec:
-    def cache_dir = java.nio.file.Paths.get(workflow.workDir.resolve(pipeline_name).toUri())
-    java.nio.file.Files.createDirectories(cache_dir)
+    // Set cache directory so workflow can `-resume`
+    def cache_path = file(cache_dir)
+    assert cache_path.mkdirs()
+    // Construct nextflow command
     def nxf_cmd = [
         'nextflow run',
             pipeline_name,
@@ -33,17 +37,20 @@ process NEXTFLOW_RUN {
             nextflow_files ? nextflow_files.collect{ key, value -> "-$key $value" }.join(' ') : '',
             pipeline_files ? pipeline_files.collect{ key, value -> "--$key $value" }.join(' ') : '',
             "--outdir $task.workDir/results",
-    ]
-    file("$task.workDir/nf-cmd.sh").text = nxf_cmd.join(" ")
-    def builder = new ProcessBuilder(nxf_cmd.join(" ").tokenize(" "))
-    builder.directory(cache_dir.toFile())
-    process = builder.start()
-    assert process.waitFor() == 0: process.text
-    file("${cache_dir.toString()}/.nextflow.log").copyTo("$task.workDir/.nextflow.log")
+    ].join(" ")
+    // Copy command to shell script in work dir for reference/debugging.
+    file("$task.workDir/nf-cmd.sh").text = nxf_cmd
+    // Run nextflow command locally in cache directory
+    def process = nxf_cmd.execute(null, cache_path.toFile())
+    process.waitFor()
+    stdout = process.text
+    assert process.exitValue() == 0: stdout
+    // Copy nextflow log to work directory
+    cache_path.resolve(".nextflow.log").copyTo("${task.workDir}/nextflow.log")
 
     output:
-    path "results"  , emit: output
-    val process.text, emit: log
+    path "results" , emit: output
+    val stdout, emit: log
 }
 ```
 
