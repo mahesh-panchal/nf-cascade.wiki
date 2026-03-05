@@ -4,7 +4,7 @@ Please read first, and then try to apply the principles with `nf-core/fetchngs` 
 
 ## Copy the module
 
-Start out by creating a module file with the contents of the `NEXTFLOW_RUN` process
+Start out by creating a module file with the contents of the `NEXTFLOW_RUN` process ( check the actual code in the repo for any updates )
 
 `modules/local/nextflow/run/main.nf`:
 ```nextflow
@@ -41,11 +41,13 @@ process NEXTFLOW_RUN {
     file("$task.workDir/nf-cmd.sh").text = nxf_cmd
     // Run nextflow command locally in cache directory
     def process = nxf_cmd.execute(null, cache_path.toFile())
+    // Print process output to stdout and stderr
+    process.consumeProcessOutput(System.out, System.err)
     process.waitFor()
     stdout = process.text
-    assert process.exitValue() == 0: stdout
     // Copy nextflow log to work directory
     cache_path.resolve(".nextflow.log").copyTo("${task.workDir}/nextflow.log")
+    assert process.exitValue() == 0: stdout
 
     output:
     path "results" , emit: output
