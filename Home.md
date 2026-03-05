@@ -6,6 +6,9 @@ Difficulty: Intermediate
 Difficulty: Advanced
 : [Guided Example for general pipelines](Guided-Example-%E2%80%90-General-pipeline)
 
+Technical details
+: [The tricks behind the implementation](Technical-details)
+
 ## General principle
 
 ```mermaid
