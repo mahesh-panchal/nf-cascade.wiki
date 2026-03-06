@@ -48,3 +48,8 @@ In a standard pipeline, if one task fails, everything might be killed immediatel
 The pipeline allows passing specific `-params-file` and `-c` (config) flags to each sub-workflow.
 - **The Trick**: It uses a helper `readWithDefault` to optionally include these files only if they are provided in the parameters.
 - **Benefit**: High flexibility—you can run a standard `nf-core` pipeline but inject custom resource limits or parameter overrides specific to this "cascade" run.
+
+### 8. Cache cleaning
+When a pipeline successfully completes, it cleans the cache of previous runs
+- **The Trick**: It runs `nextflow clean -f -before last && find work -type d -empty -delete` as a follow up command.
+- **Benefit**: The cache doesn't bloat from failed runs, and only keeps the last successful run.
